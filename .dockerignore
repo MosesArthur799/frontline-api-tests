@@ -1,0 +1,7 @@
+target/
+allure-report/
+.git/
+.github/
+.idea/
+*.iml
+postman/
