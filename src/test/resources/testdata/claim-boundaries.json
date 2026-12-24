@@ -1,0 +1,6 @@
+[
+  { "description": "name with 100 letters (the limit) is accepted", "nameLength": 100,  "buyerPhone": "+233241234567",   "expectedStatus": 201 },
+  { "description": "name with 101 letters is refused",              "nameLength": 101,  "buyerPhone": "+233241234567",   "expectedStatus": 400 },
+  { "description": "phone with 9 digits (the minimum) is accepted", "nameLength": null, "buyerPhone": "123456789",       "expectedStatus": 201 },
+  { "description": "phone with 15 digits (the maximum) is accepted","nameLength": null, "buyerPhone": "123456789012345", "expectedStatus": 201 }
+]

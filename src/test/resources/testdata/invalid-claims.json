@@ -1,0 +1,11 @@
+[
+  { "description": "blank name",                   "buyerName": "",           "buyerPhone": "+233241234567",    "buyerEmail": "ama@example.com", "invalidField": "buyerName" },
+  { "description": "missing name",                 "buyerName": null,         "buyerPhone": "+233241234567",    "buyerEmail": "ama@example.com", "invalidField": "buyerName" },
+  { "description": "phone with 8 digits",          "buyerName": "Ama Mensah", "buyerPhone": "12345678",         "buyerEmail": "ama@example.com", "invalidField": "buyerPhone" },
+  { "description": "phone with 16 digits",         "buyerName": "Ama Mensah", "buyerPhone": "1234567890123456", "buyerEmail": "ama@example.com", "invalidField": "buyerPhone" },
+  { "description": "phone with letters",           "buyerName": "Ama Mensah", "buyerPhone": "+23324ABC4567",    "buyerEmail": "ama@example.com", "invalidField": "buyerPhone" },
+  { "description": "missing phone",                "buyerName": "Ama Mensah", "buyerPhone": null,               "buyerEmail": "ama@example.com", "invalidField": "buyerPhone" },
+  { "description": "email without @",             "buyerName": "Ama Mensah", "buyerPhone": "+233241234567",    "buyerEmail": "ama.example.com", "invalidField": "buyerEmail" },
+  { "description": "email without a domain ending","buyerName": "Ama Mensah", "buyerPhone": "+233241234567",    "buyerEmail": "ama@example",     "invalidField": "buyerEmail" },
+  { "description": "missing email",                "buyerName": "Ama Mensah", "buyerPhone": "+233241234567",    "buyerEmail": null,              "invalidField": "buyerEmail" }
+]

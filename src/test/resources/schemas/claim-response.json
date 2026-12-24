@@ -1,0 +1,20 @@
+{
+  "title": "Claim (what the API promises in every claim response)",
+  "type": "object",
+  "required": ["id", "eventId", "ticketTypeId", "eventName", "ticketTypeName", "price",
+               "buyerName", "buyerPhone", "buyerEmail", "status", "claimedAt"],
+  "properties": {
+    "id":             { "type": "integer", "minimum": 1 },
+    "eventId":        { "type": "integer", "minimum": 1 },
+    "ticketTypeId":   { "type": "integer", "minimum": 1 },
+    "eventName":      { "type": "string", "minLength": 1 },
+    "ticketTypeName": { "type": "string", "minLength": 1 },
+    "price":          { "type": "number", "minimum": 0 },
+    "buyerName":      { "type": "string", "minLength": 1 },
+    "buyerPhone":     { "type": "string", "minLength": 1 },
+    "buyerEmail":     { "type": "string", "minLength": 1 },
+    "status":         { "type": "string", "enum": ["ACTIVE", "CANCELLED"] },
+    "claimedAt":      { "type": "string", "minLength": 1 },
+    "cancelledAt":    { "type": ["string", "null"] }
+  }
+}
