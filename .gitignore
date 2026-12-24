@@ -1,0 +1,12 @@
+# Build output and reports (the pipeline makes them on every run)
+target/
+allure-results/
+allure-report/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Allure CLI installed locally with npm
+node_modules/
