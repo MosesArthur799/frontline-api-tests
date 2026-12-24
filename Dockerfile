@@ -1,4 +1,4 @@
-# Runs the Frontline claim API test suite in a container.
+# Runs the Frontline Tickets API test suite in a container.
 # The API is NOT inside this image: the tests call it over HTTP at API_BASE_URI.
 #
 # Build:  docker build -t frontline-api-tests .
