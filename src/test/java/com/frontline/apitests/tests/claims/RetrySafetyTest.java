@@ -62,7 +62,7 @@ class RetrySafetyTest extends BaseTest {
         assertEquals(original.getId(), replayed.getId(), "the retry must return the same claim id");
 
         // And only ONE ticket exists for this ticket type
-        assertClaimCount(target, 2);
+        assertClaimCount(target, 1);
     }
 
     @Test
