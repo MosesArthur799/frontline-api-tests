@@ -1,6 +1,6 @@
 package com.frontline.apitests.tests.claims;
 
-import com.frontline.apitests.base.BaseTest;
+import com.frontline.apitests.base.BaseClaimTest;
 import com.frontline.apitests.config.Endpoints;
 import com.frontline.apitests.models.BoundaryCase;
 import com.frontline.apitests.models.ClaimRequest;
@@ -31,58 +31,44 @@ import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Feature("Claims")
 @DisplayName("POST claim: create a claim")
-class CreateClaimTest extends BaseTest {
+class CreateClaimTest extends BaseClaimTest {
 
     @Test
     @TmsLink("TC-CLM-001")
     @Story("Claim a ticket")
     @Severity(SeverityLevel.BLOCKER)
     @Tag("positive")
-    @DisplayName("TC-CLM-001 A valid claim is created: 201, Location, ACTIVE, names and price copied")
-    @Description("A buyer claims one ticket with a new Idempotency-Key. The API must create it and say where it lives.")
+    @DisplayName("TC-CLM-001 A valid claim is created: 201, Location, ACTIVE, names and "
+            + "price copied")
+    @Description("A buyer claims one ticket with a new Idempotency-Key. The API must create "
+            + "it and say where it lives.")
     void validClaimIsCreated() {
         // Given a fresh ticket type and a buyer
         TicketTarget target = TestSetup.newTicketType();
         ClaimRequest buyer = TestData.uniqueBuyer();
 
-        // When the website (no staff token) claims a ticket
-        Response response = given()
-                .spec(publicCaller)
-                .header(Endpoints.IDEMPOTENCY_KEY, TestData.newIdempotencyKey())
-                .pathParam("eventId", target.eventId())
-                .pathParam("ticketTypeId", target.ticketTypeId())
-                .body(buyer)
-                .when()
-                .post(Endpoints.CLAIMS_FOR_TICKET_TYPE);
+        // When the website claims a ticket
+        Response response = sendClaim(target, buyer, TestData.newIdempotencyKey());
 
-        // Then it is created, matches the contract, and the Location header points at the new claim
+        // Then it is created and matches the contract
         ClaimResponse claim = response.then()
                 .spec(ResponseSpecs.claim(201))
                 .body("status", equalTo("ACTIVE"))
                 .body("cancelledAt", nullValue())
-                // the claim copies the event, the ticket type and the price
-                .body("eventId", equalTo((int) target.eventId()))
-                .body("ticketTypeId", equalTo((int) target.ticketTypeId()))
-                .body("eventName", equalTo(target.eventName()))
-                .body("ticketTypeName", equalTo(target.ticketTypeName()))
-                .body("price", equalTo(target.price().floatValue()))
                 .extract().as(ClaimResponse.class);
+        assertTicketDetailsCopied(target, claim);
 
-        response.then().header("Location", endsWith("/api/claims/" + claim.getId()));
-
-        // And the claim really exists: reading it back by id gives the same claim
-        given()
-                .spec(staff)
-                .pathParam("claimId", claim.getId())
-                .when()
-                .get(Endpoints.CLAIM_BY_ID)
+        // And Location points at a claim that really exists
+        response.then().header("Location", endsWith("/api/claims/" + claim.id()));
+        getClaimAsStaff(claim.id())
                 .then()
                 .spec(ResponseSpecs.claim(200))
-                .body("buyerEmail", equalTo(buyer.getBuyerEmail().toLowerCase()))
-                .body("status", equalTo("ACTIVE"));
+                .body("buyerEmail", equalTo(buyer.buyerEmail().toLowerCase()));
     }
 
     @Test
@@ -90,7 +76,8 @@ class CreateClaimTest extends BaseTest {
     @Story("Idempotency-Key is required")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("negative")
-    @DisplayName("TC-CLM-006 A claim without an Idempotency-Key is refused with 400 and nothing is created")
+    @DisplayName("TC-CLM-006 A claim without an Idempotency-Key is refused with 400 and "
+            + "nothing is created")
     void claimWithoutKeyIsRefused() {
         TicketTarget target = TestSetup.newTicketType();
 
@@ -117,14 +104,7 @@ class CreateClaimTest extends BaseTest {
     void claimWithNonUuidKeyIsRefused(String badKey) {
         TicketTarget target = TestSetup.newTicketType();
 
-        given()
-                .spec(publicCaller)
-                .header(Endpoints.IDEMPOTENCY_KEY, badKey)
-                .pathParam("eventId", target.eventId())
-                .pathParam("ticketTypeId", target.ticketTypeId())
-                .body(TestData.uniqueBuyer())
-                .when()
-                .post(Endpoints.CLAIMS_FOR_TICKET_TYPE)
+        sendClaim(target, TestData.uniqueBuyer(), badKey)
                 .then()
                 .spec(ResponseSpecs.error(400));
 
@@ -141,18 +121,12 @@ class CreateClaimTest extends BaseTest {
     @Story("Buyer details are checked")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("negative")
-    @DisplayName("TC-CLM-007 Bad buyer details are refused with 400, the bad field is named, nothing is created")
+    @DisplayName("TC-CLM-007 Bad buyer details are refused with 400, the bad field is named, "
+            + "nothing is created")
     void badBuyerDetailsAreRefused(InvalidClaimCase badCase) {
         TicketTarget target = TestSetup.newTicketType();
 
-        given()
-                .spec(publicCaller)
-                .header(Endpoints.IDEMPOTENCY_KEY, TestData.newIdempotencyKey())
-                .pathParam("eventId", target.eventId())
-                .pathParam("ticketTypeId", target.ticketTypeId())
-                .body(badCase.toRequest())
-                .when()
-                .post(Endpoints.CLAIMS_FOR_TICKET_TYPE)
+        sendClaim(target, badCase.toRequest(), TestData.newIdempotencyKey())
                 .then()
                 .spec(ResponseSpecs.error(400))
                 .body("fields", hasKey(badCase.invalidField()));
@@ -170,31 +144,19 @@ class CreateClaimTest extends BaseTest {
     @Story("Buyer details are checked")
     @Severity(SeverityLevel.NORMAL)
     @Tag("edge")
-    @DisplayName("TC-CLM-008 Values right on the limits are accepted, one past the limit is refused")
+    @DisplayName("TC-CLM-008 Values right on the limits are accepted, one past the limit is "
+            + "refused")
     void limitsAreRespected(BoundaryCase boundary) {
         TicketTarget target = TestSetup.newTicketType();
-        ClaimRequest buyer = TestData.uniqueBuyer().withBuyerPhone(boundary.buyerPhone());
-        if (boundary.nameLength() != null) {
-            buyer = buyer.withBuyerName(TestData.nameOfLength(boundary.nameLength()));
-        }
+        ClaimRequest buyer = TestData.uniqueBuyer()
+                .withBuyerName(TestData.nameOfLength(boundary.nameLength()))
+                .withBuyerPhone(boundary.buyerPhone());
 
-        given()
-                .spec(publicCaller)
-                .header(Endpoints.IDEMPOTENCY_KEY, TestData.newIdempotencyKey())
-                .pathParam("eventId", target.eventId())
-                .pathParam("ticketTypeId", target.ticketTypeId())
-                .body(buyer)
-                .when()
-                .post(Endpoints.CLAIMS_FOR_TICKET_TYPE)
+        sendClaim(target, buyer, TestData.newIdempotencyKey())
                 .then()
                 .statusCode(boundary.expectedStatus());
 
-        // Accepted -> one claim exists. Refused -> no claim exists.
-        if (boundary.expectedStatus() == 201) {
-            assertClaimCount(target, 1);
-        } else {
-            assertClaimCount(target, 0);
-        }
+        assertClaimCount(target, boundary.expectedClaimCount());
     }
 
     @Test
@@ -240,6 +202,15 @@ class CreateClaimTest extends BaseTest {
                 .spec(ResponseSpecs.error(404));
 
         assertClaimCount(second, 0);
+    }
+
+    private static void assertTicketDetailsCopied(TicketTarget target, ClaimResponse claim) {
+        assertAll("the claim copies the event, the ticket type and the price",
+                () -> assertEquals(target.eventId(), claim.eventId()),
+                () -> assertEquals(target.eventName(), claim.eventName()),
+                () -> assertEquals(target.ticketTypeId(), claim.ticketTypeId()),
+                () -> assertEquals(target.ticketTypeName(), claim.ticketTypeName()),
+                () -> assertEquals(0, target.price().compareTo(claim.price()), "price"));
     }
 
     private Response postClaim(long eventId, long ticketTypeId) {

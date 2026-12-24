@@ -6,7 +6,7 @@ import java.util.Properties;
 
 /**
  * Reads every setting the tests need, so no address, token or number is typed into a test.
- * Order of priority: a -D system property, then an environment variable, then config/dev.properties.
+ * Order of priority: a -D system property, an environment variable, then config/dev.properties.
  */
 public final class Config {
 
@@ -53,7 +53,7 @@ public final class Config {
         return fromFile.trim();
     }
 
-    /** Reads the file the first time it is needed, so a missing file fails with the clear message below. */
+    /** Loaded on first use, so a missing file fails with the clear message in load(). */
     private static Properties fileValues() {
         if (fileValues == null) {
             fileValues = load();

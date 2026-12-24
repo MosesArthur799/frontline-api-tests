@@ -1,6 +1,6 @@
 package com.frontline.apitests.tests.cancel;
 
-import com.frontline.apitests.base.BaseTest;
+import com.frontline.apitests.base.BaseClaimTest;
 import com.frontline.apitests.config.Endpoints;
 import com.frontline.apitests.models.ClaimResponse;
 import com.frontline.apitests.models.TicketTarget;
@@ -23,7 +23,7 @@ import static org.hamcrest.Matchers.notNullValue;
 
 @Feature("Cancel a claim")
 @DisplayName("POST cancellation (staff only)")
-class CancelClaimTest extends BaseTest {
+class CancelClaimTest extends BaseClaimTest {
 
     @Test
     @TmsLink("TC-CLM-019")
@@ -35,18 +35,14 @@ class CancelClaimTest extends BaseTest {
     void staffCancelClaim() {
         ClaimResponse claim = TestSetup.claim(TestSetup.newTicketType(), TestData.uniqueBuyer());
 
-        cancelAsStaff(claim.getId())
+        cancelAsStaff(claim.id())
                 .then()
                 .spec(ResponseSpecs.claim(200))
-                .body("id", equalTo(claim.getId().intValue()))
+                .body("id", equalTo(claim.id().intValue()))
                 .body("status", equalTo("CANCELLED"))
                 .body("cancelledAt", notNullValue());
 
-        given()
-                .spec(staff)
-                .pathParam("claimId", claim.getId())
-                .when()
-                .get(Endpoints.CLAIM_BY_ID)
+        getClaimAsStaff(claim.id())
                 .then()
                 .spec(ResponseSpecs.claim(200))
                 .body("status", equalTo("CANCELLED"));
@@ -61,12 +57,12 @@ class CancelClaimTest extends BaseTest {
     @DisplayName("TC-CLM-020 Cancelling twice changes nothing: still CANCELLED, same cancelledAt")
     void cancellingTwiceChangesNothing() {
         ClaimResponse claim = TestSetup.claim(TestSetup.newTicketType(), TestData.uniqueBuyer());
-        String firstCancelledAt = cancelAsStaff(claim.getId())
+        String firstCancelledAt = cancelAsStaff(claim.id())
                 .then()
                 .spec(ResponseSpecs.claim(200))
                 .extract().path("cancelledAt");
 
-        cancelAsStaff(claim.getId())
+        cancelAsStaff(claim.id())
                 .then()
                 .spec(ResponseSpecs.claim(200))
                 .body("status", equalTo("CANCELLED"))
@@ -83,15 +79,11 @@ class CancelClaimTest extends BaseTest {
         TicketTarget target = TestSetup.newTicketType();
         ClaimResponse claim = TestSetup.claim(target, TestData.uniqueBuyer());
 
-        cancelWithoutToken(claim.getId())
+        cancelWithoutToken(claim.id())
                 .then()
                 .spec(ResponseSpecs.error(401));
 
-        given()
-                .spec(staff)
-                .pathParam("claimId", claim.getId())
-                .when()
-                .get(Endpoints.CLAIM_BY_ID)
+        getClaimAsStaff(claim.id())
                 .then()
                 .spec(ResponseSpecs.claim(200))
                 .body("status", equalTo("ACTIVE"));
@@ -108,14 +100,6 @@ class CancelClaimTest extends BaseTest {
         cancelAsStaff(Long.MAX_VALUE)
                 .then()
                 .spec(ResponseSpecs.error(404));
-    }
-
-    private Response cancelAsStaff(long claimId) {
-        return given()
-                .spec(staff)
-                .pathParam("claimId", claimId)
-                .when()
-                .post(Endpoints.CLAIM_CANCELLATION);
     }
 
     private Response cancelWithoutToken(long claimId) {

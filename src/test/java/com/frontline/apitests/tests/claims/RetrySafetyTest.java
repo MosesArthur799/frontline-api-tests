@@ -1,6 +1,6 @@
 package com.frontline.apitests.tests.claims;
 
-import com.frontline.apitests.base.BaseTest;
+import com.frontline.apitests.base.BaseClaimTest;
 import com.frontline.apitests.config.Endpoints;
 import com.frontline.apitests.models.ClaimRequest;
 import com.frontline.apitests.models.ClaimResponse;
@@ -19,15 +19,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** KEY GUARANTEE 1: a repeated claim never issues a second ticket. */
+/** Key guarantee 1: a repeated claim never issues a second ticket. */
 @Feature("Claims")
 @DisplayName("Retry safety: a repeated claim never issues a second ticket")
-class RetrySafetyTest extends BaseTest {
+class RetrySafetyTest extends BaseClaimTest {
 
     @Test
     @TmsLink("TC-CLM-002")
@@ -35,9 +34,11 @@ class RetrySafetyTest extends BaseTest {
     @Severity(SeverityLevel.BLOCKER)
     @Tag("edge")
     @Tag("key-guarantee")
-    @DisplayName("TC-CLM-002 Retrying with the same key and body replays the claim: 200, same id, one ticket only")
-    @Description("A retried request (same Idempotency-Key, same body) must return the first claim again and must "
-            + "not create a second one. Fails if the API ignores the key and issues a second ticket.")
+    @DisplayName("TC-CLM-002 Retrying with the same key and body replays the claim: 200, "
+            + "same id, one ticket only")
+    @Description("A retried request (same Idempotency-Key, same body) must return the first claim "
+            + "again and must not create a second one. Fails if the API ignores the key and "
+            + "issues a second ticket.")
     void retriedClaimNeverIssuesSecondTicket() {
         // Given a fresh ticket type, a buyer and ONE key, and a first claim that was created
         TicketTarget target = TestSetup.newTicketType();
@@ -59,7 +60,7 @@ class RetrySafetyTest extends BaseTest {
                 .header("Location", equalTo(first.header("Location")))
                 .extract().as(ClaimResponse.class);
 
-        assertEquals(original.getId(), replayed.getId(), "the retry must return the same claim id");
+        assertEquals(original.id(), replayed.id(), "the retry must return the same claim id");
 
         // And only ONE ticket exists for this ticket type
         assertClaimCount(target, 1);
@@ -70,27 +71,24 @@ class RetrySafetyTest extends BaseTest {
     @Story("Retry safety")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("negative")
-    @DisplayName("TC-CLM-003 Reusing a key with different details is refused with 422 and the first claim is unchanged")
+    @DisplayName("TC-CLM-003 Reusing a key with different details is refused with 422 and "
+            + "the first claim is unchanged")
     void sameKeyWithDifferentDetailsIsRefused() {
         TicketTarget target = TestSetup.newTicketType();
         ClaimRequest buyer = TestData.uniqueBuyer();
         String key = TestData.newIdempotencyKey();
         ClaimResponse original = TestSetup.claim(target, buyer, key);
 
-        sendClaim(target, buyer.withBuyerName(TestData.uniqueSecondBuyer().getBuyerName()), key)
+        sendClaim(target, buyer.withBuyerName(TestData.uniqueSecondBuyer().buyerName()), key)
                 .then()
                 .spec(ResponseSpecs.error(422))
                 .body("message", containsString("already used for a different request"));
 
         assertClaimCount(target, 1);
-        given()
-                .spec(staff)
-                .pathParam("claimId", original.getId())
-                .when()
-                .get(Endpoints.CLAIM_BY_ID)
+        getClaimAsStaff(original.id())
                 .then()
                 .spec(ResponseSpecs.claim(200))
-                .body("buyerName", equalTo(buyer.getBuyerName()));
+                .body("buyerName", equalTo(buyer.buyerName()));
     }
 
     @Test
@@ -98,7 +96,8 @@ class RetrySafetyTest extends BaseTest {
     @Story("Retry safety")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("edge")
-    @DisplayName("TC-CLM-024 A late retry after the claim was cancelled replays it (still CANCELLED), no new ticket")
+    @DisplayName("TC-CLM-024 A late retry after the claim was cancelled replays it (still "
+            + "CANCELLED), no new ticket")
     void lateRetryAfterCancelDoesNotIssueNewTicket() {
         // Given a claim that staff has cancelled
         TicketTarget target = TestSetup.newTicketType();
@@ -106,11 +105,7 @@ class RetrySafetyTest extends BaseTest {
         String key = TestData.newIdempotencyKey();
         ClaimResponse original = TestSetup.claim(target, buyer, key);
 
-        given()
-                .spec(staff)
-                .pathParam("claimId", original.getId())
-                .when()
-                .post(Endpoints.CLAIM_CANCELLATION)
+        cancelAsStaff(original.id())
                 .then()
                 .spec(ResponseSpecs.claim(200));
 
@@ -120,20 +115,9 @@ class RetrySafetyTest extends BaseTest {
                 .then()
                 .spec(ResponseSpecs.claim(200))
                 .header(Endpoints.IDEMPOTENT_REPLAYED, equalTo("true"))
-                .body("id", equalTo(original.getId().intValue()))
+                .body("id", equalTo(original.id().intValue()))
                 .body("status", equalTo("CANCELLED"));
 
         assertClaimCount(target, 1);
-    }
-
-    private Response sendClaim(TicketTarget target, ClaimRequest buyer, String key) {
-        return given()
-                .spec(publicCaller)
-                .header(Endpoints.IDEMPOTENCY_KEY, key)
-                .pathParam("eventId", target.eventId())
-                .pathParam("ticketTypeId", target.ticketTypeId())
-                .body(buyer)
-                .when()
-                .post(Endpoints.CLAIMS_FOR_TICKET_TYPE);
     }
 }

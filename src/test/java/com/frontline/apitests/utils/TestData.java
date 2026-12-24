@@ -1,9 +1,18 @@
 package com.frontline.apitests.utils;
 
+import com.frontline.apitests.config.Config;
 import com.frontline.apitests.models.BoundaryCase;
 import com.frontline.apitests.models.ClaimRequest;
+import com.frontline.apitests.models.EventRequest;
 import com.frontline.apitests.models.InvalidClaimCase;
+import com.frontline.apitests.models.InvalidEventCase;
+import com.frontline.apitests.models.InvalidTicketTypeCase;
+import com.frontline.apitests.models.TicketTypeRequest;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,6 +23,9 @@ import java.util.UUID;
 public final class TestData {
 
     private static final String EMAIL_DOMAIN = "@example.com";
+    private static final int VISIBLE_PHONE_DIGITS = 4;
+    private static final int RANDOM_TEXT_LENGTH = 8;
+    private static final int BUYERS_NEEDED = 2;
 
     private TestData() {
     }
@@ -26,13 +38,13 @@ public final class TestData {
     /** The first buyer from buyers.json, with an email no other test uses. */
     public static ClaimRequest uniqueBuyer() {
         ClaimRequest buyer = buyerAt(0);
-        return buyer.withBuyerEmail(uniqueEmail(buyer.getBuyerEmail()));
+        return buyer.withBuyerEmail(uniqueEmail(buyer.buyerEmail()));
     }
 
     /** The second buyer from buyers.json, with an email no other test uses. */
     public static ClaimRequest uniqueSecondBuyer() {
         ClaimRequest buyer = buyerAt(1);
-        return buyer.withBuyerEmail(uniqueEmail(buyer.getBuyerEmail()));
+        return buyer.withBuyerEmail(uniqueEmail(buyer.buyerEmail()));
     }
 
     /** An email address that has never been used for a claim. */
@@ -48,12 +60,34 @@ public final class TestData {
         return List.of(TestDataReader.boundaries());
     }
 
+    public static List<InvalidEventCase> invalidEvents() {
+        return List.of(TestDataReader.invalidEvents());
+    }
+
+    public static List<InvalidTicketTypeCase> invalidTicketTypes() {
+        return List.of(TestDataReader.invalidTicketTypes());
+    }
+
+    public static EventRequest futureEvent() {
+        return eventStartingIn(Config.eventDaysAhead());
+    }
+
+    /** A new event that starts the given number of days from now (negative: already started). */
+    public static EventRequest eventStartingIn(int days) {
+        String startsAt = LocalDateTime.now(ZoneOffset.UTC).plusDays(days)
+                .truncatedTo(ChronoUnit.SECONDS).toString();
+        return new EventRequest("API test event " + shortRandomText(), "API test venue", startsAt);
+    }
+
+    public static TicketTypeRequest ticketTypeWithSeats(int capacity) {
+        return new TicketTypeRequest("API test pass " + shortRandomText(),
+                new BigDecimal(Config.ticketTypePrice()), capacity);
+    }
+
     /** A name of exactly the given number of letters (for the 100 / 101 limit). */
     public static String nameOfLength(int length) {
         return "A".repeat(length);
     }
-
-    // ---- What the API should show back (the expected values) ----
 
     /** Public view of a name: first name plus initials. "Ama Mensah" becomes "Ama M.". */
     public static String maskedName(String fullName) {
@@ -73,12 +107,12 @@ public final class TestData {
     /** Public view of a phone: only the last 4 digits. "233241234567" becomes "********4567". */
     public static String maskedPhone(String phone) {
         String digits = digitsOnly(phone);
-        int hiddenCount = digits.length() - 4;
+        int hiddenCount = digits.length() - VISIBLE_PHONE_DIGITS;
         String lastFour = digits.substring(hiddenCount);
         return "*".repeat(hiddenCount) + lastFour;
     }
 
-    /** Public view of an email: first letter and the domain. "ama@example.com" becomes "a***@example.com". */
+    /** Public view of an email: "ama@example.com" becomes "a***@example.com". */
     public static String maskedEmail(String email) {
         String lower = email.toLowerCase();
         char firstLetter = lower.charAt(0);
@@ -86,13 +120,12 @@ public final class TestData {
         return firstLetter + "***" + domain;
     }
 
-    // ---- Helpers ----
-
     /** One buyer from buyers.json, with a clear message if the file has too few rows. */
     private static ClaimRequest buyerAt(int index) {
         ClaimRequest[] buyers = TestDataReader.buyers();
-        if (buyers.length < 2) {
-            throw new IllegalStateException("testdata/buyers.json needs at least 2 buyers, but has " + buyers.length);
+        if (buyers.length < BUYERS_NEEDED) {
+            throw new IllegalStateException("testdata/buyers.json needs at least " + BUYERS_NEEDED
+                    + " buyers, but has " + buyers.length);
         }
         return buyers[index];
     }
@@ -104,8 +137,8 @@ public final class TestData {
         return name + "." + shortRandomText() + domain;
     }
 
-    /** 8 random letters and numbers, so every run uses new values. */
+    /** Random letters and numbers, so every run uses new values. */
     private static String shortRandomText() {
-        return UUID.randomUUID().toString().substring(0, 8);
+        return UUID.randomUUID().toString().substring(0, RANDOM_TEXT_LENGTH);
     }
 }

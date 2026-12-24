@@ -1,0 +1,5 @@
+{
+  "title": "A list of ticket types",
+  "type": "array",
+  "items": { "$ref": "ticket-type-response.json" }
+}

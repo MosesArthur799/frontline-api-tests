@@ -1,6 +1,6 @@
 package com.frontline.apitests.tests.lookup;
 
-import com.frontline.apitests.base.BaseTest;
+import com.frontline.apitests.base.BaseClaimTest;
 import com.frontline.apitests.config.Endpoints;
 import com.frontline.apitests.models.ClaimRequest;
 import com.frontline.apitests.models.ClaimResponse;
@@ -22,7 +22,7 @@ import static org.hamcrest.Matchers.equalTo;
 
 @Feature("Claim lookup")
 @DisplayName("GET claim by id")
-class GetClaimTest extends BaseTest {
+class GetClaimTest extends BaseClaimTest {
 
     @Test
     @TmsLink("TC-CLM-010")
@@ -37,15 +37,15 @@ class GetClaimTest extends BaseTest {
 
         given()
                 .spec(publicCaller)
-                .pathParam("claimId", claim.getId())
+                .pathParam("claimId", claim.id())
                 .when()
                 .get(Endpoints.CLAIM_BY_ID)
                 .then()
                 .spec(ResponseSpecs.claim(200))
-                .body("id", equalTo(claim.getId().intValue()))
-                .body("buyerName", equalTo(TestData.maskedName(buyer.getBuyerName())))
-                .body("buyerPhone", equalTo(TestData.maskedPhone(buyer.getBuyerPhone())))
-                .body("buyerEmail", equalTo(TestData.maskedEmail(buyer.getBuyerEmail())));
+                .body("id", equalTo(claim.id().intValue()))
+                .body("buyerName", equalTo(TestData.maskedName(buyer.buyerName())))
+                .body("buyerPhone", equalTo(TestData.maskedPhone(buyer.buyerPhone())))
+                .body("buyerEmail", equalTo(TestData.maskedEmail(buyer.buyerEmail())));
     }
 
     @Test
@@ -60,16 +60,12 @@ class GetClaimTest extends BaseTest {
         ClaimRequest buyer = TestData.uniqueBuyer();
         ClaimResponse claim = TestSetup.claim(target, buyer);
 
-        given()
-                .spec(staff)
-                .pathParam("claimId", claim.getId())
-                .when()
-                .get(Endpoints.CLAIM_BY_ID)
+        getClaimAsStaff(claim.id())
                 .then()
                 .spec(ResponseSpecs.claim(200))
-                .body("buyerName", equalTo(buyer.getBuyerName()))
-                .body("buyerPhone", equalTo(TestData.digitsOnly(buyer.getBuyerPhone())))
-                .body("buyerEmail", equalTo(buyer.getBuyerEmail().toLowerCase()));
+                .body("buyerName", equalTo(buyer.buyerName()))
+                .body("buyerPhone", equalTo(TestData.digitsOnly(buyer.buyerPhone())))
+                .body("buyerEmail", equalTo(buyer.buyerEmail().toLowerCase()));
     }
 
     @Test

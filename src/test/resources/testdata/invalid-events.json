@@ -1,0 +1,5 @@
+[
+  { "description": "blank name", "name": "", "venue": "Accra", "startsAt": "2030-01-01T18:00:00", "invalidField": "name" },
+  { "description": "missing venue", "name": "Highlife", "venue": null, "startsAt": "2030-01-01T18:00:00", "invalidField": "venue" },
+  { "description": "missing start time", "name": "Highlife", "venue": "Accra", "startsAt": null, "invalidField": "startsAt" }
+]

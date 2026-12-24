@@ -9,20 +9,15 @@ import com.frontline.apitests.models.TicketTarget;
 import com.frontline.apitests.models.TicketTypeRequest;
 import com.frontline.apitests.specs.RequestSpecs;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
-import java.util.UUID;
-
 import static io.restassured.RestAssured.given;
 
 /**
- * Creates the data a test needs, through the API itself. The event and ticket-type endpoints are
- * inherited code and are NOT tested here: they are only used so each test has its own fresh
- * event and ticket type, never seeded data, never another test's data.
+ * Creates the data a test needs, through the API itself, so each test has its own fresh event and
+ * ticket type: never seeded data, never another test's data.
  */
 public final class TestSetup {
+
+    private static final int YESTERDAY = -1;
 
     private TestSetup() {
     }
@@ -39,7 +34,19 @@ public final class TestSetup {
 
     /** An event that started yesterday, with a ticket type that still has seats. */
     public static TicketTarget startedEvent() {
-        return create(-1, Config.ticketTypeCapacity());
+        return create(YESTERDAY, Config.ticketTypeCapacity());
+    }
+
+    /** Creates the event and returns its id. */
+    public static long createEvent(EventRequest event) {
+        return given()
+                .spec(RequestSpecs.staff())
+                .body(event)
+                .when()
+                .post(Endpoints.EVENTS)
+                .then()
+                .statusCode(201)
+                .extract().jsonPath().getLong("id");
     }
 
     /** Claims one ticket and returns it; fails the test right here if the claim is not created. */
@@ -47,10 +54,10 @@ public final class TestSetup {
         return claim(target, buyer, TestData.newIdempotencyKey());
     }
 
-    public static ClaimResponse claim(TicketTarget target, ClaimRequest buyer, String idempotencyKey) {
+    public static ClaimResponse claim(TicketTarget target, ClaimRequest buyer, String key) {
         return given()
                 .spec(RequestSpecs.staff())
-                .header(Endpoints.IDEMPOTENCY_KEY, idempotencyKey)
+                .header(Endpoints.IDEMPOTENCY_KEY, key)
                 .pathParam("eventId", target.eventId())
                 .pathParam("ticketTypeId", target.ticketTypeId())
                 .body(buyer)
@@ -62,24 +69,16 @@ public final class TestSetup {
     }
 
     private static TicketTarget create(int daysAhead, int capacity) {
-        String suffix = UUID.randomUUID().toString().substring(0, 8);
-        String startsAt = LocalDateTime.now(ZoneOffset.UTC).plusDays(daysAhead)
-                .truncatedTo(ChronoUnit.SECONDS).toString();
-        EventRequest event = new EventRequest("API test event " + suffix, "API test venue", startsAt);
+        EventRequest event = TestData.eventStartingIn(daysAhead);
+        long eventId = createEvent(event);
+        TicketTypeRequest ticketType = TestData.ticketTypeWithSeats(capacity);
+        long ticketTypeId = createTicketType(eventId, ticketType);
+        return new TicketTarget(eventId, event.name(), ticketTypeId, ticketType.name(),
+                ticketType.price());
+    }
 
-        long eventId = given()
-                .spec(RequestSpecs.staff())
-                .body(event)
-                .when()
-                .post(Endpoints.EVENTS)
-                .then()
-                .statusCode(201)
-                .extract().jsonPath().getLong("id");
-
-        BigDecimal price = new BigDecimal(Config.ticketTypePrice());
-        TicketTypeRequest ticketType = new TicketTypeRequest("API test pass " + suffix, price, capacity);
-
-        long ticketTypeId = given()
+    private static long createTicketType(long eventId, TicketTypeRequest ticketType) {
+        return given()
                 .spec(RequestSpecs.staff())
                 .pathParam("eventId", eventId)
                 .body(ticketType)
@@ -88,7 +87,5 @@ public final class TestSetup {
                 .then()
                 .statusCode(201)
                 .extract().jsonPath().getLong("id");
-
-        return new TicketTarget(eventId, event.name(), ticketTypeId, ticketType.name(), price, capacity);
     }
 }

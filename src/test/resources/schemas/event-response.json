@@ -1,0 +1,11 @@
+{
+  "title": "Event (what the API promises in every event response)",
+  "type": "object",
+  "required": ["id", "name", "venue", "startsAt"],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "venue": { "type": "string", "minLength": 1 },
+    "startsAt": { "type": "string", "minLength": 1 }
+  }
+}

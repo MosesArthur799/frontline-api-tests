@@ -1,6 +1,6 @@
 package com.frontline.apitests.tests.lookup;
 
-import com.frontline.apitests.base.BaseTest;
+import com.frontline.apitests.base.BaseClaimTest;
 import com.frontline.apitests.config.Endpoints;
 import com.frontline.apitests.models.ClaimRequest;
 import com.frontline.apitests.models.ClaimResponse;
@@ -25,7 +25,7 @@ import static org.hamcrest.Matchers.hasKey;
 
 @Feature("Claim lookup")
 @DisplayName("GET claims by buyer email (staff only)")
-class BuyerEmailLookupTest extends BaseTest {
+class BuyerEmailLookupTest extends BaseClaimTest {
 
     @Test
     @TmsLink("TC-CLM-015")
@@ -41,14 +41,14 @@ class BuyerEmailLookupTest extends BaseTest {
 
         given()
                 .spec(staff)
-                .queryParam(Endpoints.BUYER_EMAIL, buyer.getBuyerEmail())
+                .queryParam(Endpoints.BUYER_EMAIL, buyer.buyerEmail())
                 .when()
                 .get(Endpoints.CLAIMS)
                 .then()
                 .spec(ResponseSpecs.claimList())
                 .body("size()", equalTo(1))
-                .body("id", contains(claim.getId().intValue()))
-                .body("[0].buyerEmail", equalTo(buyer.getBuyerEmail().toLowerCase()));
+                .body("id", contains(claim.id().intValue()))
+                .body("[0].buyerEmail", equalTo(buyer.buyerEmail().toLowerCase()));
     }
 
     @Test
@@ -75,7 +75,8 @@ class BuyerEmailLookupTest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     @Tag("negative")
     @Tag("staff")
-    @DisplayName("TC-CLM-017 A lookup without the buyerEmail parameter gets 400 naming the parameter")
+    @DisplayName("TC-CLM-017 A lookup without the buyerEmail parameter gets 400 naming the "
+            + "parameter")
     void lookupWithoutEmailGets400() {
         given()
                 .spec(staff)
@@ -99,7 +100,7 @@ class BuyerEmailLookupTest extends BaseTest {
 
         given()
                 .spec(publicCaller)
-                .queryParam(Endpoints.BUYER_EMAIL, buyer.getBuyerEmail())
+                .queryParam(Endpoints.BUYER_EMAIL, buyer.buyerEmail())
                 .when()
                 .get(Endpoints.CLAIMS)
                 .then()

@@ -1,10 +1,15 @@
 package com.frontline.apitests.models;
 
 /**
- * One row of testdata/claim-boundaries.json: a value right on (or just past) a limit and the status
- * the API must answer. nameLength makes a name of exactly that many letters, so no long string is typed.
+ * One row of testdata/claim-boundaries.json: a value on a limit, or just past it, with the status
+ * the API must answer and how many claims must exist afterwards.
  */
-public record BoundaryCase(String description, Integer nameLength, String buyerPhone, int expectedStatus) {
+public record BoundaryCase(
+        String description,
+        int nameLength,
+        String buyerPhone,
+        int expectedStatus,
+        int expectedClaimCount) {
 
     @Override
     public String toString() {

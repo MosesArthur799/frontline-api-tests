@@ -1,0 +1,5 @@
+[
+  { "description": "blank name", "name": "", "price": 50.00, "capacity": 5, "invalidField": "name" },
+  { "description": "price below zero", "name": "Standard", "price": -0.01, "capacity": 5, "invalidField": "price" },
+  { "description": "capacity of zero", "name": "Standard", "price": 50.00, "capacity": 0, "invalidField": "capacity" }
+]

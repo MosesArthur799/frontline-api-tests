@@ -1,0 +1,5 @@
+{
+  "title": "A list of claims (claim history and lookup by buyer email)",
+  "type": "array",
+  "items": { "$ref": "claim-response.json" }
+}

@@ -1,6 +1,6 @@
 package com.frontline.apitests.tests.lookup;
 
-import com.frontline.apitests.base.BaseTest;
+import com.frontline.apitests.base.BaseClaimTest;
 import com.frontline.apitests.config.Endpoints;
 import com.frontline.apitests.models.ClaimResponse;
 import com.frontline.apitests.models.TicketTarget;
@@ -22,7 +22,7 @@ import static org.hamcrest.Matchers.equalTo;
 
 @Feature("Claim lookup")
 @DisplayName("GET claim history for a ticket type (staff only)")
-class ClaimHistoryTest extends BaseTest {
+class ClaimHistoryTest extends BaseClaimTest {
 
     private static final String INVALID_STAFF_TOKEN = "invalid-staff-token";
 
@@ -47,7 +47,7 @@ class ClaimHistoryTest extends BaseTest {
                 .then()
                 .spec(ResponseSpecs.claimList())
                 .body("size()", equalTo(2))
-                .body("id", contains(first.getId().intValue(), second.getId().intValue()));
+                .body("id", contains(first.id().intValue(), second.id().intValue()));
     }
 
     @Test

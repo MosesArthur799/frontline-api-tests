@@ -8,7 +8,7 @@
     <artifactId>frontline-api-tests</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
-    <name>Frontline Tickets: Claim API tests</name>
+    <name>Frontline Tickets: API tests</name>
     <description>REST Assured + JUnit 5 tests for the claim endpoints of the Frontline Tickets API</description>
 
     <properties>
@@ -57,22 +57,16 @@
             <version>${rest-assured.version}</version>
             <scope>test</scope>
         </dependency>
-        <!-- Runs the tests: @Test, @ParameterizedTest, @Nested, @Tag ... -->
+        <!-- Runs the tests: @Test, @ParameterizedTest, @Tag ... -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Turns Java objects (POJOs) into JSON and back, and reads the test-data files. -->
+        <!-- Turns Java records into JSON and back, and reads the test-data files. -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>${jackson.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
             <version>${jackson.version}</version>
             <scope>test</scope>
         </dependency>

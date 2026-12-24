@@ -13,7 +13,7 @@ public final class RequestSpecs {
     private RequestSpecs() {
     }
 
-    /** A normal caller (the website): JSON in and out, every request and response attached to Allure. */
+    /** The website: JSON in and out, with every request and response attached to Allure. */
     public static RequestSpecification publicCaller() {
         return new RequestSpecBuilder()
                 .setBaseUri(Config.baseUri())

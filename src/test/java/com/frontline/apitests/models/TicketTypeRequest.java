@@ -2,6 +2,6 @@ package com.frontline.apitests.models;
 
 import java.math.BigDecimal;
 
-/** Body for creating a test ticket type (setup only; the ticket-type endpoints are not under test). */
+/** The body of a request that creates or changes a ticket type. */
 public record TicketTypeRequest(String name, BigDecimal price, int capacity) {
 }

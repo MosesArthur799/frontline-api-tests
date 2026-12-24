@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.frontline.apitests.models.BoundaryCase;
 import com.frontline.apitests.models.ClaimRequest;
 import com.frontline.apitests.models.InvalidClaimCase;
+import com.frontline.apitests.models.InvalidEventCase;
+import com.frontline.apitests.models.InvalidTicketTypeCase;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,7 +30,15 @@ public final class TestDataReader {
         return read("testdata/claim-boundaries.json", BoundaryCase[].class);
     }
 
-    /** Opens the file from the test resources and lets Jackson turn the JSON into the given type. */
+    public static InvalidEventCase[] invalidEvents() {
+        return read("testdata/invalid-events.json", InvalidEventCase[].class);
+    }
+
+    public static InvalidTicketTypeCase[] invalidTicketTypes() {
+        return read("testdata/invalid-ticket-types.json", InvalidTicketTypeCase[].class);
+    }
+
+    /** Reads one JSON file from the test resources into the given type. */
     private static <T> T read(String path, Class<T> type) {
         try (InputStream file = TestDataReader.class.getClassLoader().getResourceAsStream(path)) {
             if (file == null) {

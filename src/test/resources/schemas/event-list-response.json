@@ -1,0 +1,5 @@
+{
+  "title": "A list of events",
+  "type": "array",
+  "items": { "$ref": "event-response.json" }
+}
