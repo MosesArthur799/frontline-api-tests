@@ -1,0 +1,139 @@
+{
+  "info": {
+    "name": "Frontline Tickets: Claim API (companion to the REST Assured suite)",
+    "description": "For exploring and sanity-checking the claim endpoints by hand. The automated suite in src/test/java is the real test.\nSet the collection variables first: baseUrl, staffToken, eventId and ticketTypeId (a ticket type that still has seats and an event that has not started).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "staffToken", "value": "local-staff-token" },
+    { "key": "eventId", "value": "2" },
+    { "key": "ticketTypeId", "value": "3" },
+    { "key": "idempotencyKey", "value": "" },
+    { "key": "claimId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Claim a ticket (201)",
+      "event": [
+        { "listen": "prerequest", "script": { "exec": [
+          "pm.collectionVariables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
+        ] } },
+        { "listen": "test", "script": { "exec": [
+          "pm.test('201 Created', () => pm.response.to.have.status(201));",
+          "pm.test('Location points at the new claim', () => pm.expect(pm.response.headers.get('Location')).to.match(/\\/api\\/claims\\/\\d+$/));",
+          "pm.test('status is ACTIVE', () => pm.expect(pm.response.json().status).to.eql('ACTIVE'));",
+          "pm.collectionVariables.set('claimId', pm.response.json().id);"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"buyerName\": \"Ama Mensah\",\n  \"buyerPhone\": \"+233241234567\",\n  \"buyerEmail\": \"ama@example.com\"\n}" },
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{ticketTypeId}}/claims"
+      }
+    },
+    {
+      "name": "2. Retry the same claim (200 replay, same id)",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK (replay)', () => pm.response.to.have.status(200));",
+          "pm.test('Idempotent-Replayed: true', () => pm.expect(pm.response.headers.get('Idempotent-Replayed')).to.eql('true'));",
+          "pm.test('same claim id', () => pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('claimId'))));"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"buyerName\": \"Ama Mensah\",\n  \"buyerPhone\": \"+233241234567\",\n  \"buyerEmail\": \"ama@example.com\"\n}" },
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{ticketTypeId}}/claims"
+      }
+    },
+    {
+      "name": "3. Claim with a key that is not a UUID (400)",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "abc" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"buyerName\": \"Ama Mensah\",\n  \"buyerPhone\": \"+233241234567\",\n  \"buyerEmail\": \"ama@example.com\"\n}" },
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{ticketTypeId}}/claims"
+      }
+    },
+    {
+      "name": "4. Get the claim (public view is masked)",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('name masked', () => pm.expect(pm.response.json().buyerName).to.eql('Ama M.'));",
+          "pm.test('phone masked', () => pm.expect(pm.response.json().buyerPhone).to.match(/^\\*+\\d{4}$/));",
+          "pm.test('email masked', () => pm.expect(pm.response.json().buyerEmail).to.eql('a***@example.com'));"
+        ] } }
+      ],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/claims/{{claimId}}" }
+    },
+    {
+      "name": "5. Claim history (staff)",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('a list', () => pm.expect(pm.response.json()).to.be.an('array'));"
+        ] } }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "X-Staff-Token", "value": "{{staffToken}}" } ],
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{ticketTypeId}}/claims"
+      }
+    },
+    {
+      "name": "6. Claim history without a token (401)",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+        ] } }
+      ],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{ticketTypeId}}/claims" }
+    },
+    {
+      "name": "7. Find claims by buyer email (staff)",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));"
+        ] } }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [ { "key": "X-Staff-Token", "value": "{{staffToken}}" } ],
+        "url": { "raw": "{{baseUrl}}/api/claims?buyerEmail=ama@example.com", "host": ["{{baseUrl}}"], "path": ["api", "claims"], "query": [ { "key": "buyerEmail", "value": "ama@example.com" } ] }
+      }
+    },
+    {
+      "name": "8. Cancel the claim (staff)",
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('CANCELLED', () => pm.expect(pm.response.json().status).to.eql('CANCELLED'));",
+          "pm.test('cancelledAt set', () => pm.expect(pm.response.json().cancelledAt).to.not.be.null);"
+        ] } }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "X-Staff-Token", "value": "{{staffToken}}" } ],
+        "url": "{{baseUrl}}/api/claims/{{claimId}}/cancellation"
+      }
+    }
+  ]
+}
