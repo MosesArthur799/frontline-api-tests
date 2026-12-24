@@ -3,10 +3,10 @@
 #
 # Build:  docker build -t frontline-api-tests .
 # Run (Windows/Mac, API running on your laptop):
-#   docker run --rm -e API_BASE_URI=http://host.docker.internal:8080 -e STAFF_TOKEN=local-staff-token \
+#   docker run --rm -e API_BASE_URI=http://host.docker.internal:8080 -e STAFF_TOKEN=<your token> \
 #     -v "${PWD}/target:/suite/target" frontline-api-tests
 # Run (Linux / GitHub Actions):
-#   docker run --rm --network host -e API_BASE_URI=http://localhost:8080 -e STAFF_TOKEN=ci-staff-token \
+#   docker run --rm --network host -e API_BASE_URI=http://localhost:8080 -e STAFF_TOKEN \
 #     -v "$PWD/target:/suite/target" frontline-api-tests
 #
 # If any test fails, "mvn test" exits non-zero, so "docker run" exits non-zero too (the pipeline goes red).

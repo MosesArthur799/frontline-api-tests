@@ -19,7 +19,6 @@ concurrency:
 
 env:
   API_BASE_URI: http://localhost:8080
-  STAFF_TOKEN: ci-staff-token
   ALLURE_CLI_VERSION: 3.34.1
 
 jobs:
@@ -49,6 +48,13 @@ jobs:
 
       - name: Build the API (its own unit tests are not ours to run here)
         run: mvn -B -q -f api/pom.xml package -DskipTests
+
+      # A new random token for every run, so no token is kept in Git. The API and the tests both read it.
+      - name: Create a staff token for this run
+        run: |
+          TOKEN=$(openssl rand -hex 16)
+          echo "::add-mask::$TOKEN"
+          echo "STAFF_TOKEN=$TOKEN" >> "$GITHUB_ENV"
 
       - name: Start the API in the background
         run: |

@@ -24,6 +24,8 @@ import static org.hamcrest.Matchers.equalTo;
 @DisplayName("GET claim history for a ticket type (staff only)")
 class ClaimHistoryTest extends BaseTest {
 
+    private static final String INVALID_STAFF_TOKEN = "invalid-staff-token";
+
     @Test
     @TmsLink("TC-CLM-012")
     @Story("Claim history")
@@ -68,17 +70,17 @@ class ClaimHistoryTest extends BaseTest {
     }
 
     @Test
-    @TmsLink("TC-CLM-013")
+    @TmsLink("TC-CLM-026")
     @Story("Staff only")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("negative")
-    @DisplayName("TC-CLM-013 History with a wrong staff token gets 401")
+    @DisplayName("TC-CLM-026 History with a wrong staff token gets 401")
     void historyWithWrongTokenGets401() {
         TicketTarget target = TestSetup.newTicketType();
 
         given()
                 .spec(publicCaller)
-                .header(Endpoints.STAFF_TOKEN, "wrong-" + TestData.newIdempotencyKey())
+                .header(Endpoints.STAFF_TOKEN, INVALID_STAFF_TOKEN)
                 .pathParam("eventId", target.eventId())
                 .pathParam("ticketTypeId", target.ticketTypeId())
                 .when()

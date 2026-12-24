@@ -7,6 +7,7 @@ import com.frontline.apitests.specs.ResponseSpecs;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Owner;
 import io.restassured.RestAssured;
+import io.restassured.config.LogConfig;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -26,7 +27,10 @@ public abstract class BaseTest {
     @BeforeAll
     static void setUpSpecs() {
         // Prints the full request and response in the console only when a check fails.
-        RestAssured.enableLoggingOfRequestAndResponseIfValidationFails();
+        // The staff token is hidden there and in the Allure report, because the report is public.
+        RestAssured.config = RestAssured.config().logConfig(LogConfig.logConfig()
+                .enableLoggingOfRequestAndResponseIfValidationFails()
+                .blacklistHeader(Endpoints.STAFF_TOKEN));
         publicCaller = RequestSpecs.publicCaller();
         staff = RequestSpecs.staff();
     }

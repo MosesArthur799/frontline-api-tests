@@ -6,7 +6,7 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "staffToken", "value": "local-staff-token" },
+    { "key": "staffToken", "value": "" },
     { "key": "eventId", "value": "2" },
     { "key": "ticketTypeId", "value": "3" },
     { "key": "idempotencyKey", "value": "" },
