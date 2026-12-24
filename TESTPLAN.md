@@ -1,12 +1,13 @@
-# Frontline Tickets: Claim API Test Plan
+# Frontline Tickets: API Test Plan
 
-Version 1.1 · Last updated: 24 Dec 2026 · Owner: Moses Arthur
+Version 1.2 · Last updated: 24 Dec 2026 · Owner: Moses Arthur
 
 ## 1. Introduction
 
 The Frontline Tickets API lets a buyer claim a ticket for an event. The website
-uses it for every sale. This plan covers the **claim feature**, added in the
-Spring Web Fundamentals lab:
+uses it for every sale. This plan covers **every endpoint** of the API: claims, events
+and ticket types. The claim feature was added in the Spring Web Fundamentals lab and
+gets the most tests, because the business depends on it:
 [spring-web-b-frontline-tickets](https://github.com/MosesArthur799/spring-web-b-frontline-tickets).
 
 Contract: the API's OpenAPI description at `/v3/api-docs`
@@ -20,7 +21,7 @@ nothing checks the API automatically. This suite proves two guarantees on every 
 
 ## 2. Scope & objectives
 
-**In scope:** the 5 claim endpoints (GET and POST):
+**In scope:** all 15 endpoints, across GET, POST, PUT and DELETE:
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -29,14 +30,15 @@ nothing checks the API automatically. This suite proves two guarantees on every 
 | GET | `/api/claims/{claimId}` | One claim (details masked unless staff) |
 | GET | `/api/claims?buyerEmail=` | Claims by buyer email (staff only) |
 | POST | `/api/claims/{claimId}/cancellation` | Cancel a claim (staff only) |
+| GET, POST | `/api/events` | List the events, create one |
+| GET, PUT, DELETE | `/api/events/{id}` | Read, update or delete one event |
+| GET, POST | `/api/events/{eventId}/ticket-types` | List the ticket types of an event, create one |
+| GET, PUT, DELETE | `/api/events/{eventId}/ticket-types/{id}` | Read, update or delete one ticket type |
 
 For each: status codes, the headers that matter (`Location`, `Idempotent-Replayed`,
 `Content-Type`) and the response body against the OpenAPI contract.
 
 **Out of scope:**
-- The inherited event and ticket-type endpoints. They are only **used** to set up
-  test data (create an event and a ticket type), not tested. The PUT and DELETE
-  methods exist only on these endpoints.
 - The website UI, load and performance testing.
 - Ticket tiers (standard/VIP), which are not built yet.
 
@@ -113,6 +115,30 @@ rely on seeded data or on another test, so they run in any order and on a fresh 
 | TC-CLM-027 | POST claim | Idempotency-Key is not a UUID | Negative | 400. History count = 0 | the API accepts a badly formed key |
 | TC-CLM-028 | POST claim | Unknown ticket type | Negative | 404 | the API claims on a ticket type that doesn't exist |
 | TC-CLM-029 | POST claim | Ticket type of another event | Negative | 404. History count = 0 | the API sells a ticket under the wrong event |
+| TC-EVT-001 | POST event | Valid event | Positive | 201, `Location` ends with `/api/events/{id}`, reading it back gives the same details | the event is not saved, or the Location is wrong |
+| TC-EVT-002 | POST event | Blank name, no venue, no start time | Negative | 400, the failing field named in `fields` | the API accepts an incomplete event |
+| TC-EVT-003 | GET events | List after creating an event | Positive | 200, the list contains the new event | the list loses events |
+| TC-EVT-004 | GET event by id | Existing event | Positive | 200, the details that were sent | the API returns the wrong event |
+| TC-EVT-005 | GET event by id | Unknown id | Negative | 404, error shape | the API returns the wrong status for a missing event |
+| TC-EVT-006 | PUT event | New valid details | Positive | 200, reading it back gives the new details | the update is not saved |
+| TC-EVT-007 | PUT event | Blank name | Negative | 400, `name` in `fields`, the event is unchanged | a refused update still changes the event |
+| TC-EVT-008 | PUT event | Unknown id | Negative | 404, error shape | the API updates or creates something that did not exist |
+| TC-EVT-009 | DELETE event | Existing event | Positive | 204, then reading it gives 404 | the event is still there after the delete |
+| TC-EVT-010 | DELETE event | Unknown id | Negative | 404, error shape | the API reports success for something that did not exist |
+| TC-EVT-011 | DELETE event | Event that already has a claim | Edge | 204, and the claim can still be read with its event name | deleting an event destroys buyers' claims |
+| TC-TKT-001 | POST ticket type | Valid ticket type | Positive | 201, `Location` ends with the new id, reading it back gives the same details | the ticket type is not saved, or the Location is wrong |
+| TC-TKT-002 | POST ticket type | Blank name, price below 0, capacity 0 | Negative | 400, the failing field named in `fields` | the API accepts a ticket type that cannot be sold |
+| TC-TKT-003 | POST ticket type | Unknown event | Negative | 404, error shape | a ticket type is created without an event |
+| TC-TKT-004 | GET ticket types | Two events, one ticket type each | Positive | 200, only this event's ticket type | the list mixes events |
+| TC-TKT-005 | GET ticket type by id | Existing ticket type | Positive | 200, the details that were sent | the API returns the wrong ticket type |
+| TC-TKT-006 | GET ticket type by id | Unknown id | Negative | 404, error shape | the API returns the wrong status for a missing ticket type |
+| TC-TKT-007 | GET ticket type by id | Ticket type of another event | Negative | 404, error shape | a ticket type shows under the wrong event |
+| TC-TKT-008 | PUT ticket type | New valid details | Positive | 200, reading it back gives the new details | the update is not saved |
+| TC-TKT-009 | PUT ticket type | Capacity 0 | Negative | 400, `capacity` in `fields`, the ticket type is unchanged | a refused update still changes the ticket type |
+| TC-TKT-010 | PUT ticket type | Unknown id | Negative | 404, error shape | the API updates or creates something that did not exist |
+| TC-TKT-011 | DELETE ticket type | Existing ticket type | Positive | 204, then reading it gives 404 | the ticket type is still there after the delete |
+| TC-TKT-012 | DELETE ticket type | Unknown id | Negative | 404, error shape | the API reports success for something that did not exist |
+| TC-TKT-013 | PUT ticket type | Price changed after a claim | Edge | The claim keeps its old name and price | a price change rewrites what a buyer already paid |
 
 ## 5. Environment & tools
 
@@ -151,7 +177,7 @@ Idempotency-Key (UUID). No seeded data is used.
 | Postman collection | `postman/` |
 | Dockerfile | `Dockerfile` |
 | Pipeline | `.github/workflows/api-tests.yml` |
-| Allure report | Each pipeline run (artifact) and GitHub Pages |
+| Allure report | Each pipeline run (artifact), GitHub Pages, and a sample in `sample-report/` |
 | Proof the pipeline fails on a failing test | Link to a red run in `README.md` |
 | How to run everything | `README.md` |
 
@@ -166,3 +192,7 @@ the API actually does, and each difference is noted here.
 | 2 | The claim response lists no required fields | All fields are always sent; our schema marks the promised ones as required |
 | 3 | Not listed | 400 for a non-number id, 406 for a non-JSON `Accept`, 415 for a wrong content type |
 | 4 | GET claim by id: "phone and email masked unless staff" | The **name** is masked too (`Ama M.`) |
+| 5 | Creating an event or a ticket type answers 200 | It answers 201 with a `Location` header |
+| 6 | Deleting an event or a ticket type answers 200 | It answers 204 with no body |
+| 7 | The event and ticket type endpoints list no error responses | They answer 400 and 404 in the same error shape as the claim endpoints |
+| 8 | Nothing about who may change events and ticket types | **No staff token is needed** to create, update or delete them. Reported here as a risk; no test expects it, so adding a token check later will not break the suite |
