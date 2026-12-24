@@ -79,6 +79,11 @@ jobs:
             -v "$PWD/target:/suite/target" \
             frontline-api-tests
 
+      # Docker wrote target/ as root; give it back to the runner so later steps can read and zip it.
+      - name: Give the runner ownership of the test results
+        if: ${{ !cancelled() }}
+        run: sudo chown -R "$(id -u):$(id -g)" target
+
       - name: Set up Node.js for the Allure CLI
         if: ${{ !cancelled() }}
         uses: actions/setup-node@v4
