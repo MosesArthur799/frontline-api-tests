@@ -69,11 +69,7 @@ public class ClaimResponse {
     }
 
     public void setPrice(BigDecimal price) {
-        try {
-            this.price = price;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        this.price = price;
     }
 
     public String getBuyerName() {

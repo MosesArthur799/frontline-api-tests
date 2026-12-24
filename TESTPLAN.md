@@ -1,6 +1,6 @@
 # Frontline Tickets: Claim API Test Plan
 
-Version 1.0 · Last updated: 22 Dec 2026 · Owner: Moses Arthur
+Version 1.1 · Last updated: 24 Dec 2026 · Owner: Moses Arthur
 
 ## 1. Introduction
 
@@ -89,14 +89,14 @@ rely on seeded data or on another test, so they run in any order and on a fresh 
 | TC-CLM-003 | POST claim | Same key, different buyer details | Negative | 422, error shape. History count = 1 | the API accepts a used key for a new purchase |
 | **TC-CLM-004 ★** | POST claim | **Capacity 1: claim, then a second buyer claims** | Negative | 1st: 201. 2nd: **409**, error shape. History count = **1** | **the API sells more tickets than the capacity** |
 | TC-CLM-005 | POST claim | Event already started | Negative | 409 | the API allows claims after the event starts |
-| TC-CLM-006 | POST claim | No Idempotency-Key / key not a UUID | Negative | 400 | the API accepts a claim without a valid key |
+| TC-CLM-006 | POST claim | No Idempotency-Key | Negative | 400. History count = 0 | the API accepts a claim without a key |
 | TC-CLM-007 | POST claim | Phone 8 or 16 digits, bad email, blank name, name 101 characters | Negative | 400, the failing field named in `fields` | the API accepts bad buyer details |
 | TC-CLM-008 | POST claim | Phone 9 and 15 digits, name 100 characters | Edge | 201 | the API refuses valid details at the limits |
-| TC-CLM-009 | POST claim | Unknown event, unknown ticket type, ticket type of another event | Negative | 404 | the API claims on something that doesn't exist |
-| TC-CLM-010 | GET claim by id | No staff token / with staff token | Positive | 200. Without token: name, phone and email **masked** (`Ama M.`, `********4567`, `a***@example.com`). With token: in full | the API shows buyer details to the public |
+| TC-CLM-009 | POST claim | Unknown event | Negative | 404 | the API claims on an event that doesn't exist |
+| TC-CLM-010 | GET claim by id | No staff token | Positive | 200, name, phone and email **masked** (`Ama M.`, `********4567`, `a***@example.com`) | the API shows buyer details to the public |
 | TC-CLM-011 | GET claim by id | Unknown id | Negative | 404, error shape | the API returns the wrong status for a missing claim |
 | TC-CLM-012 | GET history | With staff token | Positive | 200, list of the claims, oldest first | the API loses claims or returns them in the wrong order |
-| TC-CLM-013 | GET history | No token / wrong token | Negative | 401, error shape | the API shows the history to anyone |
+| TC-CLM-013 | GET history | No token | Negative | 401, error shape | the API shows the history to anyone |
 | TC-CLM-014 | GET history | Unknown ticket type (staff token) | Negative | 404, error shape | the API returns a history for something that doesn't exist |
 | TC-CLM-015 | GET by email | Buyer's email, with staff token | Positive | 200, list contains the buyer's claims | the API returns the wrong claims |
 | TC-CLM-016 | GET by email | Email nobody used, with staff token | Positive | 200, empty list `[]` | the API errors instead of returning an empty list |
@@ -108,6 +108,11 @@ rely on seeded data or on another test, so they run in any order and on a fresh 
 | TC-CLM-022 | POST cancel | Unknown id (staff token) | Negative | 404, error shape | the API cancels something that doesn't exist |
 | TC-CLM-023 | POST cancel + claim | Capacity 1: claim, cancel, new claim | Edge | New claim 201 | a cancelled seat is never freed |
 | TC-CLM-024 | POST claim + cancel | Retry the original claim after it was cancelled | Edge | 200 replay, still CANCELLED. History count = 1 | a late retry brings back a cancelled ticket |
+| TC-CLM-025 | GET claim by id | With staff token | Positive | 200, name, phone and email in full | staff cannot see who the buyer is |
+| TC-CLM-026 | GET history | Wrong staff token | Negative | 401, error shape | the API accepts any token |
+| TC-CLM-027 | POST claim | Idempotency-Key is not a UUID | Negative | 400. History count = 0 | the API accepts a badly formed key |
+| TC-CLM-028 | POST claim | Unknown ticket type | Negative | 404 | the API claims on a ticket type that doesn't exist |
+| TC-CLM-029 | POST claim | Ticket type of another event | Negative | 404. History count = 0 | the API sells a ticket under the wrong event |
 
 ## 5. Environment & tools
 
@@ -117,9 +122,9 @@ unchanged: [spring-web-b-frontline-tickets](https://github.com/MosesArthur799/sp
 - In the pipeline: GitHub Actions checks it out, builds it and starts it before the tests.
 
 **Configuration (no hard coding):** the suite reads the address and the staff token from
-settings, with local defaults:
-- `api.baseUri` (default `http://localhost:8080`)
-- `staff.token` (must match the API's `STAFF_TOKEN`)
+settings:
+- `api.baseUri` (local default `http://localhost:8080`)
+- `staff.token` (no default: set `STAFF_TOKEN` to the value the API was started with)
 
 **Test data:** created by each test through the API: a new event (starting in 30 days,
 or in the past for TC-CLM-005), a new ticket type, a unique buyer email and a new
@@ -146,7 +151,7 @@ Idempotency-Key (UUID). No seeded data is used.
 | Postman collection | `postman/` |
 | Dockerfile | `Dockerfile` |
 | Pipeline | `.github/workflows/api-tests.yml` |
-| Allure report | Each pipeline run (artifact) and GitHub Pages; a sample in `sample-report/` |
+| Allure report | Each pipeline run (artifact) and GitHub Pages |
 | Proof the pipeline fails on a failing test | Link to a red run in `README.md` |
 | How to run everything | `README.md` |
 

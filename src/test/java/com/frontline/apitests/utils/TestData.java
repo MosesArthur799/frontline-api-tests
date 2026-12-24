@@ -25,13 +25,13 @@ public final class TestData {
 
     /** The first buyer from buyers.json, with an email no other test uses. */
     public static ClaimRequest uniqueBuyer() {
-        ClaimRequest buyer = TestDataReader.buyers()[0];
+        ClaimRequest buyer = buyerAt(0);
         return buyer.withBuyerEmail(uniqueEmail(buyer.getBuyerEmail()));
     }
 
     /** The second buyer from buyers.json, with an email no other test uses. */
     public static ClaimRequest uniqueSecondBuyer() {
-        ClaimRequest buyer = TestDataReader.buyers()[1];
+        ClaimRequest buyer = buyerAt(1);
         return buyer.withBuyerEmail(uniqueEmail(buyer.getBuyerEmail()));
     }
 
@@ -58,16 +58,16 @@ public final class TestData {
     /** Public view of a name: first name plus initials. "Ama Mensah" becomes "Ama M.". */
     public static String maskedName(String fullName) {
         String[] words = fullName.trim().split(" ");
-        String masked = words[0];
+        StringBuilder masked = new StringBuilder(words[0]);
         for (int i = 1; i < words.length; i++) {
-            masked = masked + " " + words[i].charAt(0) + ".";
+            masked.append(" ").append(words[i].charAt(0)).append(".");
         }
-        return masked;
+        return masked.toString();
     }
 
     /** The API keeps digits only: "+233241234567" comes back as "233241234567". */
     public static String digitsOnly(String phone) {
-        return phone.replace("+", "");
+        return phone.replaceAll("[^0-9]", "");
     }
 
     /** Public view of a phone: only the last 4 digits. "233241234567" becomes "********4567". */
@@ -87,6 +87,15 @@ public final class TestData {
     }
 
     // ---- Helpers ----
+
+    /** One buyer from buyers.json, with a clear message if the file has too few rows. */
+    private static ClaimRequest buyerAt(int index) {
+        ClaimRequest[] buyers = TestDataReader.buyers();
+        if (buyers.length < 2) {
+            throw new IllegalStateException("testdata/buyers.json needs at least 2 buyers, but has " + buyers.length);
+        }
+        return buyers[index];
+    }
 
     /** "ama.mensah@example.com" becomes "ama.mensah.1a2b3c4d@example.com". */
     private static String uniqueEmail(String email) {

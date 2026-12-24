@@ -107,13 +107,13 @@ class CreateClaimTest extends BaseTest {
         assertClaimCount(target, 0);
     }
 
-    @ParameterizedTest(name = "TC-CLM-006 key \"{0}\" is refused with 400")
+    @ParameterizedTest(name = "TC-CLM-027 key \"{0}\" is refused with 400")
     @ValueSource(strings = {"abc", "12345", "not-a-uuid-at-all"})
-    @TmsLink("TC-CLM-006")
+    @TmsLink("TC-CLM-027")
     @Story("Idempotency-Key is required")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("negative")
-    @DisplayName("TC-CLM-006 A claim whose Idempotency-Key is not a UUID is refused with 400")
+    @DisplayName("TC-CLM-027 A claim whose Idempotency-Key is not a UUID is refused with 400")
     void claimWithNonUuidKeyIsRefused(String badKey) {
         TicketTarget target = TestSetup.newTicketType();
 
@@ -212,11 +212,11 @@ class CreateClaimTest extends BaseTest {
     }
 
     @Test
-    @TmsLink("TC-CLM-009")
+    @TmsLink("TC-CLM-028")
     @Story("Claim a ticket")
     @Severity(SeverityLevel.NORMAL)
     @Tag("negative")
-    @DisplayName("TC-CLM-009 A claim for a ticket type that does not exist gets 404")
+    @DisplayName("TC-CLM-028 A claim for a ticket type that does not exist gets 404")
     void unknownTicketTypeGets404() {
         TicketTarget target = TestSetup.newTicketType();
 
@@ -226,11 +226,11 @@ class CreateClaimTest extends BaseTest {
     }
 
     @Test
-    @TmsLink("TC-CLM-009")
+    @TmsLink("TC-CLM-029")
     @Story("Claim a ticket")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("negative")
-    @DisplayName("TC-CLM-009 A ticket type from a different event gets 404 and no ticket is issued")
+    @DisplayName("TC-CLM-029 A ticket type from a different event gets 404 and no ticket is issued")
     void ticketTypeOfAnotherEventGets404() {
         TicketTarget first = TestSetup.newTicketType();
         TicketTarget second = TestSetup.newTicketType();

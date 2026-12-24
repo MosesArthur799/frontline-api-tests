@@ -49,12 +49,12 @@ class GetClaimTest extends BaseTest {
     }
 
     @Test
-    @TmsLink("TC-CLM-010")
+    @TmsLink("TC-CLM-025")
     @Story("Buyer details are private")
     @Severity(SeverityLevel.NORMAL)
     @Tag("positive")
     @Tag("staff")
-    @DisplayName("TC-CLM-010 With the staff token the full name, phone and email are shown")
+    @DisplayName("TC-CLM-025 With the staff token the full name, phone and email are shown")
     void staffViewIsFull() {
         TicketTarget target = TestSetup.newTicketType();
         ClaimRequest buyer = TestData.uniqueBuyer();

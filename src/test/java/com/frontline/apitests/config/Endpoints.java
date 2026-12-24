@@ -18,6 +18,9 @@ public final class Endpoints {
     public static final String IDEMPOTENT_REPLAYED = "Idempotent-Replayed";
     public static final String STAFF_TOKEN = "X-Staff-Token";
 
+    // ---- Query parameter names from the API contract ----
+    public static final String BUYER_EMAIL = "buyerEmail";
+
     private Endpoints() {
     }
 }

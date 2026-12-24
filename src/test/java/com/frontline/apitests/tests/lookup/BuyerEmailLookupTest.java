@@ -27,8 +27,6 @@ import static org.hamcrest.Matchers.hasKey;
 @DisplayName("GET claims by buyer email (staff only)")
 class BuyerEmailLookupTest extends BaseTest {
 
-    private static final String BUYER_EMAIL = "buyerEmail";
-
     @Test
     @TmsLink("TC-CLM-015")
     @Story("Find a buyer's claims")
@@ -43,7 +41,7 @@ class BuyerEmailLookupTest extends BaseTest {
 
         given()
                 .spec(staff)
-                .queryParam(BUYER_EMAIL, buyer.getBuyerEmail())
+                .queryParam(Endpoints.BUYER_EMAIL, buyer.getBuyerEmail())
                 .when()
                 .get(Endpoints.CLAIMS)
                 .then()
@@ -63,7 +61,7 @@ class BuyerEmailLookupTest extends BaseTest {
     void unknownEmailGivesEmptyList() {
         given()
                 .spec(staff)
-                .queryParam(BUYER_EMAIL, TestData.unusedEmail())
+                .queryParam(Endpoints.BUYER_EMAIL, TestData.unusedEmail())
                 .when()
                 .get(Endpoints.CLAIMS)
                 .then()
@@ -85,7 +83,7 @@ class BuyerEmailLookupTest extends BaseTest {
                 .get(Endpoints.CLAIMS)
                 .then()
                 .spec(ResponseSpecs.error(400))
-                .body("fields", hasKey(BUYER_EMAIL));
+                .body("fields", hasKey(Endpoints.BUYER_EMAIL));
     }
 
     @Test
@@ -101,7 +99,7 @@ class BuyerEmailLookupTest extends BaseTest {
 
         given()
                 .spec(publicCaller)
-                .queryParam(BUYER_EMAIL, buyer.getBuyerEmail())
+                .queryParam(Endpoints.BUYER_EMAIL, buyer.getBuyerEmail())
                 .when()
                 .get(Endpoints.CLAIMS)
                 .then()
